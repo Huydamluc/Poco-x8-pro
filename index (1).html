@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mô phỏng Stress Test - POCO X8 Pro</title>
+  <style>
+    :root {
+      --poco-yellow: #ffd400;
+      --bg-dark: #0f1115;
+      --card-bg: #181b22;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --safe: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .badge {
+      background: var(--poco-yellow);
+      color: #000;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      align-items: center;
+      justify-content: center;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .phone-stage {
+      position: relative;
+      width: 300px;
+      height: 580px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone {
+      width: 270px;
+      height: 550px;
+      background: #1c1e24;
+      border-radius: 36px;
+      border: 4px solid #374151;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.1s, box-shadow 0.3s, border-color 0.3s;
+    }
+
+    .phone.shaking {
+      animation: shake 0.15s infinite;
+    }
+
+    .phone.exploded {
+      background: #111;
+      border-color: #222;
+      transform: rotate(3deg) scale(0.98);
+      box-shadow: 0 10px 30px rgba(239, 68, 68, 0.2);
+    }
+
+    @keyframes shake {
+      0% { transform: translate(1px, 1px) rotate(0deg); }
+      25% { transform: translate(-2px, -1px) rotate(-0.5deg); }
+      50% { transform: translate(-1px, 2px) rotate(0.5deg); }
+      75% { transform: translate(2px, -1px) rotate(0deg); }
+      100% { transform: translate(-1px, -2px) rotate(-0.5deg); }
+    }
+
+    .camera-hole {
+      width: 12px;
+      height: 12px;
+      background: #000;
+      border-radius: 50%;
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      border: 1px solid #2d3139;
+    }
+
+    .screen {
+      flex: 1;
+      background: linear-gradient(160deg, #161922 0%, #0d0f14 100%);
+      padding: 36px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: background 0.3s;
+    }
+
+    .screen-brand {
+      text-align: center;
+    }
+
+    .screen-brand .model {
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--poco-yellow);
+      letter-spacing: 1px;
+    }
+
+    .screen-brand .chip {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .benchmark-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spinner-cube {
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 12px rgba(255, 212, 0, 0.35));
+      transition: filter 0.3s;
+    }
+
+    .spinner-cube svg {
+      width: 92px;
+      height: 92px;
+      overflow: visible;
+    }
+
+    .fps-badge {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--safe);
+    }
+
+    .status-banner {
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--safe);
+    }
+
+    .telemetry {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .tele-card {
+      background: rgba(255, 255, 255, 0.04);
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .tele-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .tele-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .damage-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(20,20,20,0.92) 30%, #050505 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .damage-overlay.active {
+      display: flex;
+    }
+
+    .crack-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.75;
+    }
+
+    #fxCanvas {
+      position: absolute;
+      top: -60px;
+      left: -60px;
+      width: 420px;
+      height: 700px;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .controls {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+    }
+
+    .controls h2 {
+      font-size: 1.15rem;
+      margin-bottom: 18px;
+      color: var(--poco-yellow);
+    }
+
+    .slider-group {
+      margin-bottom: 20px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--poco-yellow);
+      height: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s, background 0.2s;
+      font-size: 0.85rem;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-preset {
+      background: #262a34;
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-preset:hover { background: #313643; }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+
+    .btn-restore {
+      width: 100%;
+      padding: 14px;
+      background: var(--poco-yellow);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-restore:hover { background: #ffe033; }
+
+    .overload-meter {
+      margin-bottom: 18px;
+      background: #111318;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .meter-bar-bg {
+      height: 8px;
+      background: #262a34;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--warning), var(--danger));
+      transition: width 0.1s;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1><span class="badge">POCO</span> X8 Pro Stress Simulator</h1>
+  </div>
+
+  <div class="container">
+    <div class="phone-stage">
+      <canvas id="fxCanvas" width="420" height="700"></canvas>
+      <div class="phone" id="phoneBody">
+        <div class="camera-hole"></div>
+        <div class="screen" id="phoneScreen">
+          <div class="screen-brand">
+            <div class="model">POCO X8 PRO</div>
+            <div class="chip">Dimensity 8500 Ultra &bull; WildBoost 4.0</div>
+          </div>
+
+          <div class="benchmark-box">
+            <div class="fps-badge" id="fpsDisplay">120 FPS</div>
+            <div class="spinner-cube" id="cube">
+              <svg id="chipSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                <!-- Pins top -->
+                <g fill="#fbbf24">
+                  <rect x="26" y="6" width="5" height="12" rx="1"/>
+                  <rect x="38" y="6" width="5" height="12" rx="1"/>
+                  <rect x="50" y="6" width="5" height="12" rx="1"/>
+                  <rect x="65" y="6" width="5" height="12" rx="1"/>
+                  <rect x="77" y="6" width="5" height="12" rx="1"/>
+                  <rect x="89" y="6" width="5" height="12" rx="1"/>
+                </g>
+                <!-- Pins bottom -->
+                <g fill="#fbbf24">
+                  <rect x="26" y="102" width="5" height="12" rx="1"/>
+                  <rect x="38" y="102" width="5" height="12" rx="1"/>
+                  <rect x="50" y="102" width="5" height="12" rx="1"/>
+                  <rect x="65" y="102" width="5" height="12" rx="1"/>
+                  <rect x="77" y="102" width="5" height="12" rx="1"/>
+                  <rect x="89" y="102" width="5" height="12" rx="1"/>
+                </g>
+                <!-- Pins left -->
+                <g fill="#fbbf24">
+                  <rect x="6" y="26" width="12" height="5" rx="1"/>
+                  <rect x="6" y="38" width="12" height="5" rx="1"/>
+                  <rect x="6" y="50" width="12" height="5" rx="1"/>
+                  <rect x="6" y="65" width="12" height="5" rx="1"/>
+                  <rect x="6" y="77" width="12" height="5" rx="1"/>
+                  <rect x="6" y="89" width="12" height="5" rx="1"/>
+                </g>
+                <!-- Pins right -->
+                <g fill="#fbbf24">
+                  <rect x="102" y="26" width="12" height="5" rx="1"/>
+                  <rect x="102" y="38" width="12" height="5" rx="1"/>
+                  <rect x="102" y="50" width="12" height="5" rx="1"/>
+                  <rect x="102" y="65" width="12" height="5" rx="1"/>
+                  <rect x="102" y="77" width="12" height="5" rx="1"/>
+                  <rect x="102" y="89" width="12" height="5" rx="1"/>
+                </g>
+                <!-- Chip package -->
+                <rect id="chipFrame" x="18" y="18" width="84" height="84" rx="10" fill="#181b22" stroke="#ffd400" stroke-width="2.5"/>
+                <!-- Inner circuit traces -->
+                <path d="M28 42 H38 L44 34 M92 42 H82 L76 34 M28 78 H38 L44 86 M92 78 H82 L76 86" stroke="#f59e0b" stroke-width="1.5" fill="none" opacity="0.7"/>
+                <!-- Silicon die -->
+                <rect x="34" y="36" width="52" height="48" rx="6" fill="#0f1115" stroke="#eab308" stroke-width="1.5"/>
+                <text x="60" y="53" text-anchor="middle" fill="#ffd400" font-size="8.5" font-weight="800" font-family="system-ui, sans-serif">DIMENSITY</text>
+                <text x="60" y="65" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="900" font-family="system-ui, sans-serif">8500</text>
+                <text x="60" y="75" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700" font-family="system-ui, sans-serif">ULTRA</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="status-banner" id="statusBanner">Hệ thống ổn định &bull; Mát mẻ</div>
+
+          <div class="telemetry">
+            <div class="tele-card">
+              <div class="tele-label">Nhiệt độ CPU</div>
+              <div class="tele-value" id="tempDisplay" style="color: var(--safe);">36&deg;C</div>
+            </div>
+            <div class="tele-card">
+              <div class="tele-label">Tải xử lý</div>
+              <div class="tele-value" id="loadMiniDisplay">15%</div>
+            </div>
+          </div>
+
+          <div class="damage-overlay" id="damageOverlay">
+            <svg class="crack-svg" viewBox="0 0 270 550" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2">
+              <path d="M135 275 L40 120 L10 90 M135 275 L230 140 L265 110 M135 275 L60 440 L20 510 M135 275 L210 420 L255 490 M135 275 L140 30 M135 275 L125 530 M85 200 L185 190 L205 330 L75 340 Z"/>
+            </svg>
+            <div style="font-size: 2.5rem; margin-bottom: 8px;">&#128165;&#128293;</div>
+            <div style="font-weight: 800; color: #ef4444; font-size: 1.1rem; margin-bottom: 6px;">QUÁ NHIỆT NGHIÊM TRỌNG!</div>
+            <div style="font-size: 0.8rem; color: #9ca3af;">POCO X8 Pro đã phát nổ do quá tải CPU. Nhấn &ldquo;Khôi phục&rdquo; để sửa chữa.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <h2>Bảng điều khiển tải CPU</h2>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span>Mức tải CPU Load</span>
+          <span id="cpuLabel" style="color: var(--poco-yellow);">15%</span>
+        </div>
+        <input type="range" id="cpuSlider" min="0" max="100" value="15">
+      </div>
+
+      <div class="presets">
+        <button class="btn-preset" onclick="setLoad(10)">Nghỉ (10%)</button>
+        <button class="btn-preset" onclick="setLoad(50)">Đa nhiệm (50%)</button>
+        <button class="btn-preset" onclick="setLoad(82)">Genshin Max (82%)</button>
+        <button class="btn-danger" onclick="setLoad(100)">Ép xung 100%</button>
+      </div>
+
+      <div class="overload-meter">
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+          <span style="color: var(--text-muted);">Áp lực nhiệt tới hạn (&gt;85&deg;C)</span>
+          <span id="dangerPercent" style="font-weight: 700;">0%</span>
+        </div>
+        <div class="meter-bar-bg">
+          <div class="meter-bar-fill" id="dangerBar"></div>
+        </div>
+      </div>
+
+      <button class="btn-restore" onclick="restorePhone()">Khôi phục POCO X8 Pro</button>
+    </div>
+  </div>
+
+  <script>
+    const cpuSlider = document.getElementById('cpuSlider');
+    const cpuLabel = document.getElementById('cpuLabel');
+    const loadMiniDisplay = document.getElementById('loadMiniDisplay');
+    const tempDisplay = document.getElementById('tempDisplay');
+    const fpsDisplay = document.getElementById('fpsDisplay');
+    const statusBanner = document.getElementById('statusBanner');
+    const dangerBar = document.getElementById('dangerBar');
+    const dangerPercent = document.getElementById('dangerPercent');
+    const phoneBody = document.getElementById('phoneBody');
+    const phoneScreen = document.getElementById('phoneScreen');
+    const damageOverlay = document.getElementById('damageOverlay');
+    const cube = document.getElementById('cube');
+    const chipFrame = document.getElementById('chipFrame');
+
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    let cpuLoad = 15;
+    let currentTemp = 36.0;
+    let currentFps = 120;
+    let criticalDamage = 0;
+    let isExploded = false;
+    let cubeAngle = 0;
+    let audioCtx = null;
+
+    function playExplosionSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = audioCtx.sampleRate * 1.2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.35));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(600, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 1.1);
+
+        noise.connect(filter);
+        filter.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function setLoad(val) {
+      if (isExploded) return;
+      cpuLoad = val;
+      cpuSlider.value = val;
+      cpuLabel.textContent = val + '%';
+      loadMiniDisplay.textContent = val + '%';
+    }
+
+    cpuSlider.addEventListener('input', (e) => {
+      if (isExploded) return;
+      setLoad(parseInt(e.target.value, 10));
+    });
+
+    function spawnParticles(count, type) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = type === 'explosion' ? (2 + Math.random() * 9) : (0.5 + Math.random() * 2);
+        particles.push({
+          x: 210 + (Math.random() - 0.5) * 140,
+          y: 350 + (Math.random() - 0.5) * 240,
+          vx: Math.cos(angle) * speed,
+          vy: type === 'smoke' ? (-1 - Math.random() * 2) : Math.sin(angle) * speed,
+          size: type === 'explosion' ? (6 + Math.random() * 14) : (8 + Math.random() * 18),
+          alpha: 1,
+          decay: type === 'explosion' ? (0.015 + Math.random() * 0.02) : (0.008 + Math.random() * 0.01),
+          type: type
+        });
+      }
+    }
+
+    function triggerExplosion() {
+      isExploded = true;
+      phoneBody.classList.remove('shaking');
+      phoneBody.classList.add('exploded');
+      damageOverlay.classList.add('active');
+      fpsDisplay.textContent = '0 FPS';
+      tempDisplay.textContent = 'ERR';
+      playExplosionSound();
+      spawnParticles(90, 'explosion');
+    }
+
+    function restorePhone() {
+      isExploded = false;
+      criticalDamage = 0;
+      currentTemp = 36.0;
+      setLoad(15);
+      phoneBody.classList.remove('exploded', 'shaking');
+      damageOverlay.classList.remove('active');
+      phoneScreen.style.background = 'linear-gradient(160deg, #161922 0%, #0d0f14 100%)';
+      particles = [];
+    }
+
+    let lastTime = performance.now();
+    function update(now) {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (!isExploded) {
+        const targetTemp = 34 + (cpuLoad / 100) * 71;
+        currentTemp += (targetTemp - currentTemp) * dt * 1.4;
+
+        let targetFps = 120;
+        if (cpuLoad > 75) targetFps -= (cpuLoad - 75) * 1.2;
+        if (currentTemp > 68) {
+          targetFps -= (currentTemp - 68) * 2.1;
+        }
+        targetFps = Math.max(12, Math.min(120, targetFps + (Math.random() * 4 - 2)));
+        currentFps += (targetFps - currentFps) * dt * 5;
+
+        if (currentTemp > 85) {
+          criticalDamage += (currentTemp - 84) * dt * 2.2;
+          if (Math.random() < 0.35) spawnParticles(1, 'smoke');
+        } else {
+          criticalDamage = Math.max(0, criticalDamage - dt * 15);
+        }
+
+        if (criticalDamage >= 100) {
+          criticalDamage = 100;
+          triggerExplosion();
+        }
+
+        tempDisplay.textContent = Math.round(currentTemp) + '°C';
+        fpsDisplay.textContent = Math.round(currentFps) + ' FPS';
+        dangerPercent.textContent = Math.round(criticalDamage) + '%';
+        dangerBar.style.width = criticalDamage + '%';
+
+        if (currentTemp < 55) {
+          tempDisplay.style.color = 'var(--safe)';
+          fpsDisplay.style.color = 'var(--safe)';
+          statusBanner.textContent = 'Hệ thống ổn định • Mát mẻ';
+          statusBanner.style.background = 'rgba(16, 185, 129, 0.15)';
+          statusBanner.style.color = 'var(--safe)';
+          phoneBody.classList.remove('shaking');
+          phoneScreen.style.background = 'linear-gradient(160deg, #161922 0%, #0d0f14 100%)';
+        } else if (currentTemp < 82) {
+          tempDisplay.style.color = 'var(--warning)';
+          fpsDisplay.style.color = 'var(--warning)';
+          statusBanner.textContent = 'Đang tải nặng • Giảm xung nhịp';
+          statusBanner.style.background = 'rgba(245, 158, 11, 0.18)';
+          statusBanner.style.color = 'var(--warning)';
+          phoneBody.classList.remove('shaking');
+          phoneScreen.style.background = 'linear-gradient(160deg, #261d14 0%, #0d0f14 100%)';
+        } else {
+          tempDisplay.style.color = 'var(--danger)';
+          fpsDisplay.style.color = 'var(--danger)';
+          statusBanner.textContent = 'CẢNH BÁO QUÁ NHIỆT!';
+          statusBanner.style.background = 'rgba(239, 68, 68, 0.25)';
+          statusBanner.style.color = '#fca5a5';
+          phoneBody.classList.add('shaking');
+          phoneScreen.style.background = 'linear-gradient(160deg, #3b1212 0%, #120707 100%)';
+        }
+
+        cubeAngle += (currentFps / 120) * 160 * dt;
+        cube.style.transform = `rotate(${cubeAngle}deg)`;
+        if (chipFrame) {
+          chipFrame.setAttribute('stroke', currentTemp > 82 ? '#ef4444' : '#ffd400');
+        }
+      } else {
+        if (Math.random() < 0.4) spawnParticles(1, 'smoke');
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        if (p.type === 'explosion') {
+          ctx.fillStyle = p.alpha > 0.6 ? '#fde047' : (p.alpha > 0.3 ? '#f97316' : '#ef4444');
+        } else {
+          ctx.fillStyle = '#6b7280';
+        }
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(update);
+    }
+
+    requestAnimationFrame(update);
+  </script>
+</body>
+</html>
